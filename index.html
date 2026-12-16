@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vrai ou faux ?</title>
+<meta name="claude:search" content="Mini-jeu en français : deux photos de la même rue sont posées côte à côte et il faut trouver celle qui a été truquée. Une bonne réponse débloque une explication simple sur la formation des arcs-en-ciel, une mauvaise lance un petit quiz sur le même sujet. Jeu de type « trouve le faux » pour un cours sur les images truquées.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday learning game for a class: clear, friendly, a little suspense
+   IDEA   a science-museum "find the fake" exhibit: two prints on a light table, then an exhibit card
+   PICTURE the two photos side by side are the board; the lesson shows a raindrop splitting light
+   COLOUR white ground, rain-cloud slate band, sun gold for actions, spectrum only for light itself
+   TYPE   Lexend 700 titles + Lexend 400 text
+   LAYOUT laptop: photos left, case file right; 720px and phone: photos, then the case file below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f141c);--ink:light-dark(#141a24,#eef2f7);--muted:light-dark(#4b5568,#a9b3c4);--sky:light-dark(#2f3f57,#1a2433);--panel:light-dark(#f2f5f9,#172030);--line:light-dark(#d4dbe6,#2a3446);--gold:#f2b233;--gold-ink:#1d1606;--ok:light-dark(#0a7a45,#52d394);--no:light-dark(#c2352b,#ff8274)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sky);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px}
+.top h1{font-size:clamp(34px,5vw,48px)}
+.top p{margin:8px 0 0;max-width:46ch;color:#dfe7f2;font-size:17px}
+.score{display:flex;gap:10px;flex-wrap:wrap}
+.score span{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap}
+</style>
+<header class="top">
+  <div class="in">
+    <div>
+      <h1>Vrai ou faux ?</h1>
+      <p>Ces deux photos montrent la même rue. L'une est vraie, l'autre a été truquée. Trouve la fausse !</p>
+    </div>
+    <div class="score" aria-label="Tes parties">
+      <span id="games">Parties : 0</span><span id="wins">Trouvées : 0</span>
+    </div>
+  </div>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,36px) max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:1000px){.stage{grid-template-columns:minmax(0,620px) minmax(0,1fr);align-items:start}}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
+.card{margin:0}
+.shot{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 0 0 1px var(--line);transition:box-shadow .25s}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);color:#141a24;font-weight:600;font-size:14px;border-radius:8px;padding:3px 10px}
+.stamp{position:absolute;left:10px;right:10px;bottom:10px;border-radius:10px;padding:8px 10px;font-weight:700;font-size:15px;text-align:center;color:#fff}
+.stamp.real{background:#0a7a45}.stamp.fake{background:#c2352b}
+.card.good .shot{box-shadow:0 0 0 4px var(--ok)}
+.card.bad .shot{box-shadow:0 0 0 4px var(--no)}
+.mark{position:absolute;pointer-events:none}
+.sun{left:-7%;top:27%;width:30%;aspect-ratio:1;border:3px dashed #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.lbl{position:absolute;background:#141a24;color:#fff;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.lbl.s{left:4%;top:41%}.lbl.r{right:6%;top:15%}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pick{flex:1 1 9em;min-height:44px;border:0;border-radius:10px;background:var(--gold);color:var(--gold-ink);font-weight:700;padding:10px 12px}
+.pick:hover{filter:brightness(1.06)}.pick:disabled{opacity:.45;cursor:default;filter:none}
+.zoom{min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);padding:8px 12px;display:inline-flex;align-items:center;gap:6px}
+.zoom svg{width:18px;height:18px}
+@media(max-width:600px){.tag{font-size:13px;top:6px;left:6px}.stamp{font-size:13px;padding:6px}.lbl{font-size:12px}}
+</style>
+<main class="stage">
+  <section aria-label="Les deux photos">
+    <div class="board" id="board"></div>
+  </section>
+
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px)}
+.panel h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:10px}
+.panel h3{font-size:21px;margin:22px 0 8px}
+.panel p{margin:0 0 12px;max-width:62ch}
+.tips{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.tips li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tips b{display:block}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--no)}
+.clue{background:var(--bg);border-left:0;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.again{min-height:44px;border:0;border-radius:10px;background:var(--sky);color:#fff;font-weight:600;padding:10px 18px;margin-top:8px}
+</style>
+  <section class="panel" id="panel" aria-live="polite">
+    <div id="intro">
+      <h2>Mène l'enquête</h2>
+      <p>Une seule des deux photos est fausse. Observe bien avant de cliquer, tu n'as qu'un essai.</p>
+      <ul class="tips">
+        <li><b>D'où vient la lumière ?</b>Repère le soleil et regarde si tout le reste est logique.</li>
+        <li><b>Cherche l'impossible</b>Un détail peut avoir l'air joli et pourtant ne pas pouvoir exister.</li>
+        <li><b>Zoome</b>Le bouton « Agrandir » ouvre chaque photo en grand.</li>
+      </ul>
+    </div>
+
+<style>
+.fig{margin:16px 0 6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px}
+.fig svg{display:block;width:100%;height:auto}
+.fig text{font:600 20px Lexend,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:14px}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.step h4{margin:0 0 4px;font-size:17px}
+.step p{margin:0;font-size:15.5px}
+.spec{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 2px}
+.spec i{flex:1}
+</style>
+    <div id="win" hidden>
+      <h2 class="verdict ok" id="winTitle" tabindex="-1">Bien vu !</h2>
+      <p>C'était bien la photo truquée. L'arc-en-ciel a été ajouté.</p>
+      <div class="clue"><b>L'indice qui trahit le faux.</b> Le soleil est dans la photo, à gauche. Or un arc-en-ciel se forme toujours <b>dos au soleil</b> : impossible de voir les deux dans la même direction. Et en plus, il ne pleut pas !</div>
+      <h3>Comment se forme un arc-en-ciel ?</h3>
+      <figure class="fig">
+        <svg viewBox="0 0 560 380" role="img" aria-label="Schéma : un rayon de soleil entre dans une goutte de pluie, rebondit au fond, puis ressort en se séparant en couleurs vers l'œil de l'observateur.">
+          <defs>
+            <radialGradient id="drop" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#e8f4ff"/><stop offset="1" stop-color="#7fb3e6"/></radialGradient>
+          </defs>
+          <circle cx="330" cy="185" r="125" fill="url(#drop)" stroke="#4f86c0" stroke-width="3"/>
+          <ellipse cx="290" cy="130" rx="34" ry="20" fill="#fff" opacity=".55"/>
+          <g transform="translate(62 70)">
+            <circle r="30" fill="#f2b233"/>
+            <g stroke="#f2b233" stroke-width="5" stroke-linecap="round">
+              <line x1="0" y1="-44" x2="0" y2="-56"/><line x1="0" y1="44" x2="0" y2="56"/><line x1="-44" y1="0" x2="-56" y2="0"/><line x1="44" y1="0" x2="56" y2="0"/>
+              <line x1="31" y1="31" x2="40" y2="40"/><line x1="-31" y1="-31" x2="-40" y2="-40"/><line x1="31" y1="-31" x2="40" y2="-40"/><line x1="-31" y1="31" x2="-40" y2="40"/>
+            </g>
+          </g>
+          <g stroke-linecap="round" fill="none">
+            <polyline points="100,92 232,108" stroke="#fff" stroke-width="7"/>
+            <polyline points="100,92 232,108" stroke="#c9a227" stroke-width="2"/>
+            <polyline points="232,108 448,226 260,288" stroke="#f7f7f2" stroke-width="5"/>
+            <polyline points="232,108 448,226 260,288" stroke="#8a8a80" stroke-width="1.5" stroke-dasharray="6 5"/>
+            <line x1="260" y1="288" x2="96" y2="318" stroke="#e53935" stroke-width="5"/>
+            <line x1="260" y1="288" x2="98" y2="330" stroke="#fb8c00" stroke-width="5"/>
+            <line x1="260" y1="288" x2="100" y2="342" stroke="#fdd835" stroke-width="5"/>
+            <line x1="260" y1="288" x2="103" y2="353" stroke="#43a047" stroke-width="5"/>
+            <line x1="260" y1="288" x2="106" y2="363" stroke="#1e88e5" stroke-width="5"/>
+            <line x1="260" y1="288" x2="110" y2="372" stroke="#8e24aa" stroke-width="5"/>
+          </g>
+          <g transform="translate(60 345)">
+            <path d="M-28 0 Q0 -22 28 0 Q0 22 -28 0Z" fill="#fff" stroke="var(--ink)" stroke-width="3"/>
+            <circle r="9" fill="#2f3f57"/><circle r="3.5" cx="-3" cy="-3" fill="#fff"/>
+          </g>
+          <text x="20" y="140">soleil</text>
+          <text x="388" y="62">goutte de pluie</text>
+          <text x="455" y="250">rebond</text>
+          <text x="118" y="300" text-anchor="start">les couleurs se séparent</text>
+          <text x="100" y="376" text-anchor="start" dx="0">ton œil</text>
+        </svg>
+      </figure>
+      <div class="steps">
+        <div class="step"><h4>Deux ingrédients</h4><p>Il faut du soleil et des gouttes de pluie dans l'air, en même temps. Souvent juste après une averse.</p></div>
+        <div class="step"><h4>La lumière cache des couleurs</h4><p>La lumière du soleil paraît blanche, mais elle contient toutes les couleurs mélangées.</p><div class="spec" aria-hidden="true"><i style="background:#e53935"></i><i style="background:#fb8c00"></i><i style="background:#fdd835"></i><i style="background:#43a047"></i><i style="background:#1e88e5"></i><i style="background:#8e24aa"></i></div></div>
+        <div class="step"><h4>Chaque goutte est un mini prisme</h4><p>La lumière entre dans la goutte en se courbant, rebondit au fond, puis ressort. Chaque couleur se courbe un peu différemment, alors elles se séparent.</p></div>
+        <div class="step"><h4>Toujours dos au soleil</h4><p>Les couleurs reviennent vers toi avec le même angle, environ 42°, tout autour du point opposé au soleil. Ça forme un cercle, et le sol en cache le bas : on voit un arc. En avion, on peut voir le cercle entier !</p></div>
+        <div class="step"><h4>Rouge dehors, violet dedans</h4><p>Le rouge est en haut de l'arc, le violet en bas. Parfois un deuxième arc plus pâle apparaît au-dessus, avec les couleurs à l'envers.</p></div>
+      </div>
+      <button class="again" type="button" data-again>Rejouer</button>
+    </div>
+
+<style>
+.qhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin-top:16px}
+.qtext{font-size:20px;margin:6px 0 12px}
+.opts{display:grid;gap:10px}
+.opt{min-height:48px;text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 14px}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
+.feedback{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.feedback b.ok{color:var(--ok)}.feedback b.no{color:var(--no)}
+.next{min-height:44px;border:0;border-radius:10px;background:var(--gold);color:var(--gold-ink);font-weight:700;padding:10px 18px;margin-top:12px}
+.final{font-size:clamp(40px,6vw,56px);font-weight:700;line-height:1;margin:10px 0}
+</style>
+    <div id="lose" hidden>
+      <h2 class="verdict no" id="loseTitle" tabindex="-1">Raté !</h2>
+      <p id="loseText">Celle-ci est la vraie photo.</p>
+      <div id="quiz">
+        <p>Pas grave : ce mini-quiz va t'aider à comprendre comment se forme un arc-en-ciel.</p>
+        <div class="qhead"><span id="qcount">Question 1 sur 4</span><span id="qscore">Bonnes réponses : 0</span></div>
+        <h3 class="qtext" id="qtext"></h3>
+        <div class="opts" id="opts"></div>
+        <div class="feedback" id="feedback" hidden></div>
+        <button class="next" type="button" id="next" hidden>Question suivante</button>
+      </div>
+      <div id="done" hidden>
+        <p>Ton score au quiz</p>
+        <p class="final" id="final">4 sur 4</p>
+        <div class="clue"><b>L'indice que tu pouvais repérer.</b> Sur la photo truquée, le soleil est à gauche, dans l'image. Un vrai arc-en-ciel se trouve toujours dos au soleil : on ne peut pas voir les deux du même côté. Et il ne pleut pas !</div>
+        <button class="again" type="button" data-again>Rejouer</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;background:#0b0f15;max-width:min(94vw,560px);width:100%}
+dialog::backdrop{background:rgba(5,8,12,.8)}
+dialog img{display:block;width:100%;max-height:82vh;object-fit:contain}
+.dbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;color:#fff}
+.dbar button{min-height:44px;border:0;border-radius:10px;background:#fff;color:#141a24;font-weight:600;padding:8px 16px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:18px max(5vw,16px)}
+footer p{max-width:1240px;margin:0 auto}
+</style>
+<dialog id="zoomDlg" aria-label="Photo en grand">
+  <img id="zoomImg" src="" alt="">
+  <div class="dbar"><span id="zoomName">Photo</span><button type="button" id="zoomClose">Fermer</button></div>
+</dialog>
+
+<footer><p>Exercice de CGE sur les images truquées. Plaques d'immatriculation et panneau floutés sur les deux photos.</p></footer>
+
+<script>
+{
+const PHOTOS = {
+  real: { src: 'img/photo-1.jpg', alt: "Rue vue d'une fenêtre : palissade verte et noire, voitures garées, toits, et ciel brumeux avec le soleil à gauche." },
+  fake: { src: 'img/photo-2.jpg', alt: "La même rue vue d'une fenêtre, avec un arc-en-ciel au-dessus des toits et le soleil à gauche." }
+};
+const QUIZ = [
+  { q: "De quoi a-t-on besoin pour voir un arc-en-ciel ?", o: ["Du soleil et des gouttes de pluie", "De la neige et du vent", "Des nuages et la lune"], a: 0,
+    e: "Il faut les deux en même temps : la lumière du soleil traverse les gouttes de pluie." },
+  { q: "Où faut-il regarder pour voir un arc-en-ciel ?", o: ["Vers le soleil", "Dos au soleil", "Juste sous le soleil"], a: 1,
+    e: "L'arc-en-ciel est toujours à l'opposé du soleil. Sur la photo truquée, le soleil est en face : c'est impossible !" },
+  { q: "Que fait une goutte de pluie avec la lumière du soleil ?", o: ["Elle la bloque", "Elle la transforme en chaleur", "Elle sépare ses couleurs"], a: 2,
+    e: "La lumière blanche contient toutes les couleurs. En passant dans la goutte, chaque couleur est déviée un peu différemment, comme dans un prisme." },
+  { q: "Quelle couleur est en haut de l'arc-en-ciel ?", o: ["Le rouge", "Le vert", "Le violet"], a: 0,
+    e: "Le rouge est à l'extérieur, le violet à l'intérieur. Sur un deuxième arc plus pâle, l'ordre est inversé." }
+];
+const $ = id => document.getElementById(id);
+const fresh = () => ({ order: Math.random() < 0.5 ? ['real', 'fake'] : ['fake', 'real'], phase: 'play', picked: null, q: 0, score: 0, answered: null, games: 0, wins: 0 });
+let state = fresh();
+let rec = { games: 0, wins: 0 };
+try { rec = Object.assign(rec, JSON.parse(localStorage.getItem('vrai-ou-faux') || '{}')); } catch (e) {}
+
+const zoomIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>';
+
+function renderBoard() {
+  const done = state.phase !== 'play';
+  $('board').innerHTML = state.order.map((kind, i) => {
+    const letter = i === 0 ? 'A' : 'B';
+    const cls = done ? (kind === 'fake' ? 'good' : (state.picked === kind ? 'bad' : '')) : '';
+    const stamp = done ? `<div class="stamp ${kind}">${kind === 'fake' ? 'Truquée' : 'Vraie photo'}</div>` : '';
+    const marks = done && kind === 'fake' ? '<div class="mark sun"></div><span class="mark lbl s">soleil</span><span class="mark lbl r">arc-en-ciel ajouté</span>' : '';
+    return `<figure class="card ${cls}">
+      <div class="shot"><img src="${PHOTOS[kind].src}" alt="Photo ${letter}. ${PHOTOS[kind].alt}" width="720" height="1280"><span class="tag">Photo ${letter}</span>${marks}${stamp}</div>
+      <div class="actions">
+        <button class="pick" type="button" data-pick="${kind}" ${done ? 'disabled' : ''}>C'est la fausse</button>
+        <button class="zoom" type="button" data-zoom="${kind}" data-letter="${letter}" aria-label="Agrandir la photo ${letter}">${zoomIcon}Agrandir</button>
+      </div></figure>`;
+  }).join('');
+}
+
+function renderQuiz() {
+  const item = QUIZ[state.q];
+  $('qcount').textContent = `Question ${state.q + 1} sur ${QUIZ.length}`;
+  $('qscore').textContent = `Bonnes réponses : ${state.score}`;
+  $('qtext').textContent = item.q;
+  const ans = state.answered;
+  $('opts').innerHTML = item.o.map((t, i) => {
+    let c = '';
+    if (ans !== null) { if (i === item.a) c = 'right'; else if (i === ans) c = 'wrong'; }
+    return `<button class="opt ${c}" type="button" data-opt="${i}" ${ans !== null ? 'disabled' : ''}></button>`;
+  }).join('');
+  [...$('opts').children].forEach((b, i) => { b.textContent = item.o[i]; });
+  const fb = $('feedback');
+  if (ans === null) { fb.hidden = true; $('next').hidden = true; return; }
+  const good = ans === item.a;
+  fb.hidden = false;
+  fb.innerHTML = `<b class="${good ? 'ok' : 'no'}">${good ? 'Bonne réponse !' : 'Pas tout à fait.'}</b> `;
+  fb.appendChild(document.createTextNode(item.e));
+  $('next').hidden = false;
+  $('next').textContent = state.q + 1 < QUIZ.length ? 'Question suivante' : 'Voir mon score';
+}
+
+function render() {
+  renderBoard();
+  $('games').textContent = `Parties : ${rec.games}`;
+  $('wins').textContent = `Trouvées : ${rec.wins}`;
+  $('intro').hidden = state.phase !== 'play';
+  $('win').hidden = state.phase !== 'win';
+  $('lose').hidden = !(state.phase === 'lose' || state.phase === 'quizdone');
+  if (state.phase === 'lose' || state.phase === 'quizdone') {
+    const realLetter = state.order.indexOf('real') === 0 ? 'A' : 'B';
+    $('loseText').textContent = `La photo ${realLetter} est la vraie : c'est l'autre qui a été truquée.`;
+    $('quiz').hidden = state.phase === 'quizdone';
+    $('done').hidden = state.phase !== 'quizdone';
+    if (state.phase === 'lose') renderQuiz();
+    else $('final').textContent = `${state.score} sur ${QUIZ.length}`;
+  }
+}
+
+function save() {
+  try { localStorage.setItem('vrai-ou-faux', JSON.stringify(rec)); } catch (e) {}
+}
+
+function pick(kind) {
+  if (state.phase !== 'play') return;
+  state.picked = kind;
+  rec.games += 1;
+  if (kind === 'fake') { state.phase = 'win'; rec.wins += 1; } else { state.phase = 'lose'; }
+  save();
+  render();
+  const t = $(state.phase === 'win' ? 'winTitle' : 'loseTitle');
+  t.focus({ preventScroll: true });
+  if (window.innerWidth < 1000) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function answer(i) {
+  if (state.answered !== null) return;
+  state.answered = i;
+  if (i === QUIZ[state.q].a) state.score += 1;
+  renderQuiz();
+  $('next').focus({ preventScroll: true });
+}
+
+function next() {
+  if (state.q + 1 < QUIZ.length) { state.q += 1; state.answered = null; renderQuiz(); $('qtext').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  else { state.phase = 'quizdone'; render(); }
+}
+
+function again() {
+  state = fresh();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openZoom(kind, letter) {
+  const img = $('zoomImg');
+  img.src = PHOTOS[kind].src;
+  img.alt = `Photo ${letter} en grand. ${PHOTOS[kind].alt}`;
+  $('zoomName').textContent = `Photo ${letter}`;
+  try { $('zoomDlg').showModal(); } catch (e) { $('zoomDlg').setAttribute('open', ''); }
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.pick) pick(b.dataset.pick);
+  else if (b.dataset.zoom) openZoom(b.dataset.zoom, b.dataset.letter);
+  else if (b.dataset.opt !== undefined) answer(Number(b.dataset.opt));
+  else if (b.id === 'next') next();
+  else if (b.hasAttribute('data-again')) again();
+  else if (b.id === 'zoomClose') { try { $('zoomDlg').close(); } catch (e) { $('zoomDlg').removeAttribute('open'); } }
+});
+$('zoomDlg').addEventListener('click', ev => { if (ev.target === $('zoomDlg')) { try { $('zoomDlg').close(); } catch (e) {} } });
+
+function start(data) {
+  if (data && Array.isArray(data.order) && data.order.length === 2 && typeof data.phase === 'string') state = Object.assign(fresh(), data);
+  render();
+}
+window.claude?.hot?.snapshot?.(() => state);
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
